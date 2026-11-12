@@ -81,8 +81,8 @@
 <rect x="16" y="817" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="836.96" font-size="11" fill="#56657a" font-weight="600">Prefilter · If indexed</text>
 <text x="28" y="859.04" font-size="14" fill="#202c3a" font-weight="600">Extend and filter seed hits</text>
-<text x="28" y="879.32" font-size="12" fill="#56657a">Core ≥16; X-drop 16 in both directions; segments ≥14; apply a</text>
-<text x="28" y="894.32" font-size="12" fill="#56657a">length-adjusted pair threshold.</text>
+<text x="28" y="879.32" font-size="12" fill="#56657a">Core score ≥16; X-drop 16 in both directions; segment score ≥14;</text>
+<text x="28" y="894.32" font-size="12" fill="#56657a">apply a length-adjusted pair threshold.</text>
 </g>
 <g data-stage="align">
 <rect x="16" y="930" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
@@ -113,8 +113,8 @@
 <g data-stage="write">
 <rect x="16" y="1380" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
 <text x="28" y="1401.04" font-size="14" fill="#202c3a" font-weight="600">Merge IDs and write hits</text>
-<text x="28" y="1421.32" font-size="12" fill="#56657a">Merge equal query IDs; sort scores; emit ≤4,000 distinct targets per</text>
-<text x="28" y="1436.32" font-size="12" fill="#56657a">query with E=62,500 × N × 2^(-score).</text>
+<text x="28" y="1421.32" font-size="12" fill="#56657a">Merge equal query IDs; sort scores; write ≤4,000 distinct</text>
+<text x="28" y="1436.32" font-size="12" fill="#56657a">targets/query; E=62,500 × target count × 2^(-score).</text>
 <text x="28" y="1450.96" font-size="11" fill="#56657a">Drops: duplicate pairs and excess hits</text>
 </g>
 <g data-input="queries">

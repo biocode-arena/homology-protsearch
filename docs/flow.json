@@ -571,7 +571,7 @@
     {
       "id": "extend",
       "title": "Extend and filter seed hits",
-      "detail": "Core ≥16; X-drop 16 in both directions; segments ≥14; apply a length-adjusted pair threshold.",
+      "detail": "Core score ≥16; X-drop 16 in both directions; segment score ≥14; apply a length-adjusted pair threshold.",
       "methods": [
         "prefilter/ungapped_filtering/ungapped_extension"
       ],
@@ -1127,7 +1127,7 @@
     {
       "id": "write",
       "title": "Merge IDs and write hits",
-      "detail": "Merge equal query IDs; sort scores; emit ≤4,000 distinct targets per query with E=62,500 × N × 2^(-score).",
+      "detail": "Merge equal query IDs; sort scores; write ≤4,000 distinct targets/query; E=62,500 × target count × 2^(-score).",
       "methods": [],
       "condition": null,
       "drops": "duplicate pairs and excess hits",

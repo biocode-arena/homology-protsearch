@@ -22,18 +22,12 @@ Rank 3 of 26 in the homology Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How protsearch 0.1.0 works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-Queries are held in memory and the database is streamed in chunks of about 100 million residues.
-By default, protsearch aligns every pair without seeding when query residues times an estimated database size (0.97 times file bytes) is at most 4e13.
-Larger jobs use spaced seeds over an 11-letter reduced alphabet: a direct-address index of query positions per shape, with weight-6 or weight-7 shapes, and low-complexity query windows left out.
-Seed hits are extended without gaps (X-drop 16, BLOSUM62), and a pair becomes a candidate when its ungapped score passes a threshold that grows with the log of the query and target length product.
-Candidates get a Farrar striped Smith-Waterman score with AVX2 (BLOSUM62, gap open 10, extend 1), first in 8-bit lanes and again in 16-bit lanes if the score saturates.
-After each chunk, adaptation moves among weight-7 shape sets (12 down to 2 shapes, then four with two-hit filtering) to meet a time budget.
-Bit scores use lambda 0.267 and K 0.041, minus log2 of query length over 250 and of target length over 250.
-After the search, strong hits define related queries that share at least two strong targets.
-A target strong in v related queries (v at least two) gets a database-size-dependent floor, then gains 10 times ln(1 plus v), run twice, and targets seen through two or more neighbours can be added.
-Hits with E above 1000 are dropped and at most 4,000 per query are written.
-OpenMP supplies the threads.
-No GPU or external search library is used.
+- Uses exhaustive alignment when query residue count times 0.97 times database file bytes is at most 4e13
+- Filters larger jobs with weight-6 or 7 seeds (11-letter reduced alphabet) and ungapped BLOSUM62 extension (X-drop 16)
+- Scores candidates with Farrar striped Smith-Waterman using BLOSUM62, gap open 10 and extend 1
+- Uses AVX2 8-bit lanes with a 16-bit fallback on saturation
+- Propagates scores twice through related queries sharing at least two strong targets
+- Writes at most 4,000 hits per query with E at most 1000
 
 ## Design compared with established tools
 

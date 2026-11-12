@@ -1,0 +1,27 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 13,
+  "flow_stage_titles": [
+    "Encode query proteins",
+    "Choose the search scope",
+    "Reduce seed letters",
+    "Mark simple windows",
+    "Stream target proteins",
+    "Match spaced seed words",
+    "Require nearby diagonal hits",
+    "Extend and filter seed hits",
+    "Align candidate pairs",
+    "Tune seeds for the next chunk",
+    "Rank by corrected scores",
+    "Propagate shared-target hits",
+    "Merge IDs and write hits"
+  ],
+  "tool": "protsearch 0.1.0",
+  "category": "homology",
+  "ontology_task": "homology",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 29,
+  "tool_method_count": 9,
+  "ontology_outside_count": 0,
+  "ontology_alt": "protsearch ranks 3 of 26 in homology (Combined 25.7, SOTA baseline 21.9). It uses 9 ontology methods; 0 are outside the reference library."
+}

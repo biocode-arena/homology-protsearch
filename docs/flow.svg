@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1554" viewBox="0 0 480 1554" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How protsearch 0.1.0 works</title>
+<desc id="figure-description">protsearch 0.1.0, homology: 13 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="1553" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">protsearch 0.1.0</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">homology · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<rect x="8" y="471" width="464" height="648" fill="#edf2f3" rx="6" data-loop="0"/>
+<rect x="8" y="1231" width="464" height="125" fill="#edf2f3" rx="6" data-loop="1"/>
+<path d="M240,210 V234" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,323 V335 H124 V347" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,323 V335 H356 V347" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M124,451 V475 H240 V499" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M356,451 V475 H240 V499" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,567 V591" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,680 V704" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,793 V817" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,906 V930" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1019 V1043" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1111 V1143" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1211 V1259" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1348 V1380" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1466 V1490" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M125,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="queries"/>
+<path d="M355,112 V123 H7 V533 H16" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-late-input="database"/>
+<rect x="34" y="477" width="143.339" height="16" fill="#edf2f3"/>
+<path d="M27,482 A6,6 0 1,0 28,487 M27,482 l-4,-1 m4,1 l-1,4" fill="none" stroke="#56657a" stroke-width="1.2"/>
+<text x="36" y="488.96" font-size="11" fill="#56657a">For each database chunk</text>
+<rect x="34" y="1237" width="137.619" height="16" fill="#edf2f3"/>
+<path d="M27,1242 A6,6 0 1,0 28,1247 M27,1242 l-4,-1 m4,1 l-1,4" fill="none" stroke="#56657a" stroke-width="1.2"/>
+<text x="36" y="1248.96" font-size="11" fill="#56657a">Two propagation rounds</text>
+<g data-stage="encode">
+<rect x="16" y="136" width="448" height="74" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="155.96" font-size="11" fill="#56657a" font-weight="600">Sequence representation</text>
+<text x="28" y="178.04" font-size="14" fill="#202c3a" font-weight="600">Encode query proteins</text>
+<text x="28" y="198.32" font-size="12" fill="#56657a">Read FASTA as 20 amino acids plus unknown; map U to C and O to K.</text>
+</g>
+<g data-stage="scope">
+<rect x="16" y="234" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="253.96" font-size="11" fill="#56657a" font-weight="600">Search strategy</text>
+<text x="28" y="276.04" font-size="14" fill="#202c3a" font-weight="600">Choose the search scope</text>
+<text x="28" y="296.32" font-size="12" fill="#56657a">Use all pairs if query residues × (0.97 × database bytes) ≤4e13;</text>
+<text x="28" y="311.32" font-size="12" fill="#56657a">otherwise use indexed seeds.</text>
+</g>
+<g data-stage="reduce">
+<rect x="16" y="347" width="216" height="104" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="366.96" font-size="11" fill="#56657a" font-weight="600">Sequence representation</text>
+<text x="28" y="389.04" font-size="14" fill="#202c3a" font-weight="600">Reduce seed letters</text>
+<text x="28" y="409.32" font-size="12" fill="#56657a">Map residues to 11 classes for</text>
+<text x="28" y="424.32" font-size="12" fill="#56657a">base-11 spaced-word keys.</text>
+</g>
+<g data-stage="mask">
+<rect x="248" y="347" width="216" height="104" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="260" y="366.96" font-size="11" fill="#56657a" font-weight="600">Sequence representation</text>
+<text x="260" y="389.04" font-size="14" fill="#202c3a" font-weight="600">Mark simple windows</text>
+<text x="260" y="409.32" font-size="12" fill="#56657a">12-aa windows: ≥6 of one type</text>
+<text x="260" y="424.32" font-size="12" fill="#56657a">or ≤4 types; indexed profiles</text>
+<text x="260" y="439.32" font-size="12" fill="#56657a">use X.</text>
+</g>
+<g data-stage="stream">
+<rect x="16" y="499" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="520.04" font-size="14" fill="#202c3a" font-weight="600">Stream target proteins</text>
+<text x="28" y="540.32" font-size="12" fill="#56657a">Read complete target sequences in chunks of about 100 million</text>
+<text x="28" y="555.32" font-size="12" fill="#56657a">residues; retain IDs across chunks.</text>
+</g>
+<g data-stage="seed">
+<rect x="16" y="591" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="610.96" font-size="11" fill="#56657a" font-weight="600">Seeding · If indexed</text>
+<text x="28" y="633.04" font-size="14" fill="#202c3a" font-weight="600">Match spaced seed words</text>
+<text x="28" y="653.32" font-size="12" fill="#56657a">Match exact reduced letters at seven selected positions; start with 12</text>
+<text x="28" y="668.32" font-size="12" fill="#56657a">or 8 shapes.</text>
+</g>
+<g data-stage="diagonal">
+<rect x="16" y="704" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="723.96" font-size="11" fill="#56657a" font-weight="600">Prefilter · If level 7</text>
+<text x="28" y="746.04" font-size="14" fill="#202c3a" font-weight="600">Require nearby diagonal hits</text>
+<text x="28" y="766.32" font-size="12" fill="#56657a">At adaptive level 7, require two hits on the same query diagonal, with</text>
+<text x="28" y="781.32" font-size="12" fill="#56657a">starts 0–40 residues apart.</text>
+</g>
+<g data-stage="extend">
+<rect x="16" y="817" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="836.96" font-size="11" fill="#56657a" font-weight="600">Prefilter · If indexed</text>
+<text x="28" y="859.04" font-size="14" fill="#202c3a" font-weight="600">Extend and filter seed hits</text>
+<text x="28" y="879.32" font-size="12" fill="#56657a">Core ≥16; X-drop 16 in both directions; segments ≥14; apply a</text>
+<text x="28" y="894.32" font-size="12" fill="#56657a">length-adjusted pair threshold.</text>
+</g>
+<g data-stage="align">
+<rect x="16" y="930" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="949.96" font-size="11" fill="#56657a" font-weight="600">Gapped alignment · Scoring system</text>
+<text x="28" y="972.04" font-size="14" fill="#202c3a" font-weight="600">Align candidate pairs</text>
+<text x="28" y="992.32" font-size="12" fill="#56657a">Smith–Waterman with BLOSUM62 and gap cost 10 + length; full</text>
+<text x="28" y="1007.32" font-size="12" fill="#56657a">target or seed window with 64-residue flanks.</text>
+</g>
+<g data-stage="adapt">
+<rect x="16" y="1043" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1064.04" font-size="14" fill="#202c3a" font-weight="600">Tune seeds for the next chunk</text>
+<text x="28" y="1084.32" font-size="12" fill="#56657a">Indexed runs shift seed levels at 90 % or 70 % of budget; trim raw hit</text>
+<text x="28" y="1099.32" font-size="12" fill="#56657a">lists over 8,000 to 4,000.</text>
+</g>
+<g data-stage="rank">
+<rect x="16" y="1143" width="448" height="68" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1164.04" font-size="14" fill="#202c3a" font-weight="600">Rank by corrected scores</text>
+<text x="28" y="1184.32" font-size="12" fill="#56657a">Convert raw scores with λ=0.267, K=0.041; correct both lengths</text>
+<text x="28" y="1199.32" font-size="12" fill="#56657a">relative to 250; keep ≤4,000 with E≤1,000.</text>
+</g>
+<g data-stage="propagate">
+<rect x="16" y="1259" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="1278.96" font-size="11" fill="#56657a" font-weight="600">If at least two queries</text>
+<text x="28" y="1301.04" font-size="14" fill="#202c3a" font-weight="600">Propagate shared-target hits</text>
+<text x="28" y="1321.32" font-size="12" fill="#56657a">Use up to 64 related queries; add 10 ln(1+votes) to scores and insert</text>
+<text x="28" y="1336.32" font-size="12" fill="#56657a">missing hits with ≥2 votes.</text>
+</g>
+<g data-stage="write">
+<rect x="16" y="1380" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1401.04" font-size="14" fill="#202c3a" font-weight="600">Merge IDs and write hits</text>
+<text x="28" y="1421.32" font-size="12" fill="#56657a">Merge equal query IDs; sort scores; emit ≤4,000 distinct targets per</text>
+<text x="28" y="1436.32" font-size="12" fill="#56657a">query with E=62,500 × N × 2^(-score).</text>
+<text x="28" y="1450.96" font-size="11" fill="#56657a">Drops: duplicate pairs and excess hits</text>
+</g>
+<g data-input="queries">
+<rect x="16" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="125" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Query proteins</text>
+<text x="125" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<g data-input="database">
+<rect x="246" y="64" width="218" height="48" fill="#edf2f3" rx="6"/>
+<text x="355" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Target library</text>
+<text x="355" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA</text>
+</g>
+<g>
+<rect x="16" y="1490" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="1510.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Ranked hits</text>
+<text x="240" y="1527.96" font-size="11" fill="#56657a" text-anchor="middle">TSV: query, target, E, score</text>
+</g>
+</svg>

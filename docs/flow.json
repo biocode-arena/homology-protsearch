@@ -1,0 +1,1263 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "protsearch 0.1.0",
+  "category": "homology",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "src/main.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "queries",
+      "label": "Query proteins",
+      "format": "FASTA",
+      "read": true
+    },
+    {
+      "id": "database",
+      "label": "Target library",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "hits",
+      "label": "Ranked hits",
+      "format": "TSV: query, target, E, score"
+    }
+  ],
+  "stages": [
+    {
+      "id": "encode",
+      "title": "Encode query proteins",
+      "detail": "Read FASTA as 20 amino acids plus unknown; map U to C and O to K.",
+      "methods": [
+        "sequence_representation/alphabet/full_amino_acid_alphabet"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "queries"
+      ],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            51,
+            51
+          ],
+          "snippet": "const char* aa = \"ARNDCQEGHILKMFPSTWYV\";"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            52,
+            52
+          ],
+          "snippet": "memset(ENC, 20, sizeof ENC);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            54,
+            54
+          ],
+          "snippet": "ENC[(uint8_t)aa[i]] = i;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            57,
+            57
+          ],
+          "snippet": "ENC['U'] = ENC['u'] = 4; "
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            58,
+            58
+          ],
+          "snippet": "ENC['O'] = ENC['o'] = 11;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            175,
+            175
+          ],
+          "snippet": "if (c > ' ' && c != '*') ss.res.push_back(ENC[c]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            600,
+            600
+          ],
+          "snippet": "FastaReader fr(argv[1]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            601,
+            601
+          ],
+          "snippet": "fr.next_chunk(Q, qids, (size_t)-1);"
+        }
+      ]
+    },
+    {
+      "id": "scope",
+      "title": "Choose the search scope",
+      "detail": "Use all pairs if query residues × (0.97 × database bytes) ≤4e13; otherwise use indexed seeds.",
+      "methods": [
+        "search_strategy/pass_structure/single_pass"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            607,
+            607
+          ],
+          "snippet": "stat(argv[2], &st);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            608,
+            608
+          ],
+          "snippet": "double dres_est = (double)st.st_size * 0.97;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            624,
+            624
+          ],
+          "snippet": "double work = (double)qres * dres_est;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            625,
+            625
+          ],
+          "snippet": "if (allpairs < 0) allpairs = (sens == \"auto\" && work <= 4e13) ? 1 : 0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            626,
+            626
+          ],
+          "snippet": "int level = work < 5e13 ? 1 : 2;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            833,
+            833
+          ],
+          "snippet": "for (size_t qi = 0; qi < nq; qi++) cands.push_back(Acc{(uint32_t)qi, 0, 0, 0});"
+        }
+      ]
+    },
+    {
+      "id": "reduce",
+      "title": "Reduce seed letters",
+      "detail": "Map residues to 11 classes for base-11 spaced-word keys.",
+      "methods": [
+        "sequence_representation/alphabet/reduced_amino_acid_alphabet"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            68,
+            68
+          ],
+          "snippet": "const char* groups[11] = {\"KREDQN\", \"C\", \"G\", \"H\", \"ILV\", \"M\", \"F\", \"Y\", \"W\", \"P\", \"STA\"};"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            71,
+            71
+          ],
+          "snippet": "for (const char* p = groups[g]; *p; p++) RED[ENC[(uint8_t)*p]] = g;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            217,
+            217
+          ],
+          "snippet": "k = k * 11 + r;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            652,
+            652
+          ],
+          "snippet": "for (int p = 0; p < L; p++) qred[i][p] = RED[s[p]];"
+        }
+      ]
+    },
+    {
+      "id": "mask",
+      "title": "Mark simple windows",
+      "detail": "12-aa windows: ≥6 of one type or ≤4 types; indexed profiles use X.",
+      "methods": [
+        "sequence_representation/low_complexity_masking/window_complexity_masking"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            224,
+            224
+          ],
+          "snippet": "static void mask_lowcomplex(const uint8_t* s, int L, vector<uint8_t>& mask, int win = 12, int maxsame = 6) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            239,
+            239
+          ],
+          "snippet": "if (mx >= maxsame || distinct <= 4)"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            240,
+            240
+          ],
+          "snippet": "for (int j = i; j < i + win; j++) mask[j] = 1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            256,
+            256
+          ],
+          "snippet": "if (qmask[i][p]) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            640,
+            640
+          ],
+          "snippet": "if (P.swmask < 0) P.swmask = allpairs ? 0 : 1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            653,
+            653
+          ],
+          "snippet": "if (P.mask) mask_lowcomplex(s, L, qmask[i]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            658,
+            658
+          ],
+          "snippet": "if (qmask[i][p]) tmp[p] = 20;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            659,
+            659
+          ],
+          "snippet": "build_profile(prof[i], tmp.data(), L);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            661,
+            661
+          ],
+          "snippet": "build_profile(prof[i], s, L);"
+        }
+      ]
+    },
+    {
+      "id": "stream",
+      "title": "Stream target proteins",
+      "detail": "Read complete target sequences in chunks of about 100 million residues; retain IDs across chunks.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "database"
+      ],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            471,
+            471
+          ],
+          "snippet": "size_t chunk_res = 100000000;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            684,
+            684
+          ],
+          "snippet": "FastaReader dr(argv[2]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            702,
+            702
+          ],
+          "snippet": "while (dr.next_chunk(D, dids, P.chunk_res)) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            175,
+            175
+          ],
+          "snippet": "if (c > ' ' && c != '*') ss.res.push_back(ENC[c]);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            179,
+            179
+          ],
+          "snippet": "ss.len.push_back((uint32_t)(ss.res.size() - ss.off.back()));"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            181,
+            181
+          ],
+          "snippet": "if (ss.res.size() >= maxres) break;"
+        }
+      ]
+    },
+    {
+      "id": "seed",
+      "title": "Match spaced seed words",
+      "detail": "Match exact reduced letters at seven selected positions; start with 12 or 8 shapes.",
+      "methods": [
+        "seeding/exact_words/spaced_seed"
+      ],
+      "condition": "If indexed",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            248,
+            248
+          ],
+          "snippet": "for (int i = 0; i < sh.weight; i++) nkeys *= 11;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            256,
+            256
+          ],
+          "snippet": "if (qmask[i][p]) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            258,
+            258
+          ],
+          "snippet": "if (!seed_key(r + p, sh, k)) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            259,
+            259
+          ],
+          "snippet": "if (pass == 0) ix.start[k + 1]++;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            260,
+            260
+          ],
+          "snippet": "else ix.ent[ix.start[k]++] = Entry{(uint32_t)(q.off[i] + p), (uint32_t)i};"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            671,
+            671
+          ],
+          "snippet": "build_index(idx[s], Q, qred, qmask);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            676,
+            676
+          ],
+          "snippet": "if (!allpairs) build_all();"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            613,
+            613
+          ],
+          "snippet": "static const vector<string> SH_MID = {\"1111011001\",  \"11011111\",     \"1010111011\", \"10110001111\","
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            614,
+            614
+          ],
+          "snippet": "\"1111010011\",  \"10110011011\",  \"1100101111\", \"11111001001\","
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            615,
+            615
+          ],
+          "snippet": "\"11010110011\", \"10111111\",     \"100110110011\", \"111001011001\"};"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            621,
+            621
+          ],
+          "snippet": "const Level LEVELS[] = {{&SH_HIGH, 8, 30, 0}, {&SH_MID, 12, 32, 0}, {&SH_MID, 8, 32, 0}, {&SH_MID, 6, 32, 0},"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            626,
+            626
+          ],
+          "snippet": "int level = work < 5e13 ? 1 : 2;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            733,
+            733
+          ],
+          "snippet": "const ShapeIndex& ix = idx[si];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            746,
+            746
+          ],
+          "snippet": "uint32_t b = ix.start[k], e = ix.start[k + 1];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            758,
+            758
+          ],
+          "snippet": "for (uint32_t x = b; x < e; x++) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            759,
+            759
+          ],
+          "snippet": "const Entry en = ix.ent[x];"
+        }
+      ]
+    },
+    {
+      "id": "diagonal",
+      "title": "Require nearby diagonal hits",
+      "detail": "At adaptive level 7, require two hits on the same query diagonal, with starts 0–40 residues apart.",
+      "methods": [
+        "prefilter/diagonal_hit_criteria/two_hit_same_diagonal"
+      ],
+      "condition": "If level 7",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            482,
+            482
+          ],
+          "snippet": "int twohit = 1, window = 40, mindist = 0, logcap = 14;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            622,
+            622
+          ],
+          "snippet": "{&SH_MID, 4, 32, 0},  {&SH_MID, 3, 33, 0},  {&SH_MID, 2, 34, 0}, {&SH_MID, 4, 38, 1}};"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            637,
+            637
+          ],
+          "snippet": "P.twohit = twohit_set >= 0 ? twohit_set : LEVELS[lv].twohit;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            760,
+            760
+          ],
+          "snippet": "uint64_t dk = ((uint64_t)(en.qid + 1) << 32) | (uint32_t)(en.g - (uint32_t)p);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            770,
+            770
+          ],
+          "snippet": "int last = ve->last;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            772,
+            772
+          ],
+          "snippet": "if (P.twohit && (p - last > P.window || p - last < P.mindist)) continue;"
+        }
+      ]
+    },
+    {
+      "id": "extend",
+      "title": "Extend and filter seed hits",
+      "detail": "Core ≥16; X-drop 16 in both directions; segments ≥14; apply a length-adjusted pair threshold.",
+      "methods": [
+        "prefilter/ungapped_filtering/ungapped_extension"
+      ],
+      "condition": "If indexed",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            467,
+            467
+          ],
+          "snippet": "int xdrop = 16;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            479,
+            479
+          ],
+          "snippet": "int coremin = 16, sw8 = 1, gapo = 10, gape = 1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            481,
+            481
+          ],
+          "snippet": "int lenadj = 1, segmin = 14, pairpen = 1000;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            765,
+            765
+          ],
+          "snippet": "for (int c = 0; c < ix.sh.span; c++) core += B62[qa[c]][da[c]];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            766,
+            766
+          ],
+          "snippet": "if (core < P.coremin) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            776,
+            776
+          ],
+          "snippet": "for (int c = 0; c < ix.sh.span; c++) core += B62[qa[c]][da[c]];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            777,
+            777
+          ],
+          "snippet": "if (core < P.coremin) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            784,
+            784
+          ],
+          "snippet": "sc += B62[qc][dc];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            789,
+            789
+          ],
+          "snippet": "if (i >= ix.sh.span && sc < best - P.xdrop) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            794,
+            794
+          ],
+          "snippet": "sl += B62[qa[j]][da[j]];"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            796,
+            796
+          ],
+          "snippet": "if (sl < bl - P.xdrop) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            799,
+            799
+          ],
+          "snippet": "if (tot >= P.segmin) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            823,
+            823
+          ],
+          "snippet": "double thr = P.ungap_min + (P.lenadj ? (qlog[ac.qid] + tlog) * 3.1486 : 0.0);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            824,
+            824
+          ],
+          "snippet": "int sc2 = ac.best + (ac.second > 0 ? ac.second - P.pairpen : 0);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            825,
+            825
+          ],
+          "snippet": "if (max(ac.best, sc2) >= thr) cands[w++] = ac;"
+        }
+      ]
+    },
+    {
+      "id": "align",
+      "title": "Align candidate pairs",
+      "detail": "Smith–Waterman with BLOSUM62 and gap cost 10 + length; full target or seed window with 64-residue flanks.",
+      "methods": [
+        "gapped_alignment/matrix_dp/full_matrix_dp",
+        "scoring_system/substitution_scoring/matrix_with_affine_gaps"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            290,
+            290
+          ],
+          "snippet": "v[j] = p < L ? B62[a][q[p]] : 0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            325,
+            325
+          ],
+          "snippet": "__m256i vGapO = _mm256_set1_epi8(gapo + gape);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            326,
+            326
+          ],
+          "snippet": "__m256i vGapE = _mm256_set1_epi8(gape);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            479,
+            479
+          ],
+          "snippet": "int coremin = 16, sw8 = 1, gapo = 10, gape = 1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            690,
+            690
+          ],
+          "snippet": "for (size_t i = 0; i < nq; i++) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            691,
+            691
+          ],
+          "snippet": "// E = m n 2^-bits <= emax  => bits >= log2(m n / emax)"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            692,
+            692
+          ],
+          "snippet": "double bits = log2((double)Q.len[i] * dres_est / P.evalue_max);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            833,
+            833
+          ],
+          "snippet": "for (size_t qi = 0; qi < nq; qi++) cands.push_back(Acc{(uint32_t)qi, 0, 0, 0});"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            836,
+            836
+          ],
+          "snippet": "if (L == 0 || Q.len[c.qid] == 0) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            840,
+            840
+          ],
+          "snippet": "lo = max(0, c.dg - P.winmargin);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            841,
+            841
+          ],
+          "snippet": "hi = min(L, c.dg + (int)Q.len[c.qid] + P.winmargin);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            844,
+            844
+          ],
+          "snippet": "int s = P.sw8 ? sw_striped8(prof[c.qid], d + lo, hi - lo, swb.H1, swb.H2, swb.E, P.gapo, P.gape) : 255;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            845,
+            845
+          ],
+          "snippet": "if (s == 255) s = sw_striped(prof[c.qid], d + lo, hi - lo, swb16, P.gapo, P.gape);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            846,
+            846
+          ],
+          "snippet": "if (s >= minraw[c.qid]) out.push_back(Hit{c.qid, dbase + t, 0.f, s, (uint32_t)L});"
+        }
+      ]
+    },
+    {
+      "id": "adapt",
+      "title": "Tune seeds for the next chunk",
+      "detail": "Indexed runs shift seed levels at 90 % or 70 % of budget; trim raw hit lists over 8,000 to 4,000.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            628,
+            628
+          ],
+          "snippet": "double budget = budget_set > 0 ? budget_set : (dres_est < 6e9 ? 4500.0 : 28800.0);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            855,
+            855
+          ],
+          "snippet": "if (adapt && !allpairs && cres > 0) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            862,
+            862
+          ],
+          "snippet": "if (elapsed + rate * remaining > budget * 0.9 && level < NLEVEL - 1) nl = level + 1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            865,
+            865
+          ],
+          "snippet": "if (elapsed + r2 * remaining < budget * 0.7 && (level_set < 0 || level - 1 >= level_set)) nl = level - 1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            869,
+            869
+          ],
+          "snippet": "apply_level(level);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            877,
+            877
+          ],
+          "snippet": "for (auto& h : th) qhits[h.qid].push_back(h);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            883,
+            883
+          ],
+          "snippet": "if (v.size() > (size_t)P.max_hits * 2) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            884,
+            884
+          ],
+          "snippet": "nth_element(v.begin(), v.begin() + P.max_hits, v.end(),"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            885,
+            885
+          ],
+          "snippet": "[](const Hit& a, const Hit& b) { return a.raw > b.raw; });"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            886,
+            886
+          ],
+          "snippet": "v.resize(P.max_hits);"
+        }
+      ]
+    },
+    {
+      "id": "rank",
+      "title": "Rank by corrected scores",
+      "detail": "Convert raw scores with λ=0.267, K=0.041; correct both lengths relative to 250; keep ≤4,000 with E≤1,000.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            468,
+            468
+          ],
+          "snippet": "double evalue_max = 1000.0;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            469,
+            469
+          ],
+          "snippet": "int max_hits = 4000;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            485,
+            485
+          ],
+          "snippet": "static const double LAMBDA = 0.267, KAPPA = 0.041, LN2 = 0.6931471805599453;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            486,
+            486
+          ],
+          "snippet": "static inline double bits_of(int s) { return (LAMBDA * s - log(KAPPA)) / LN2; }"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            913,
+            913
+          ],
+          "snippet": "h.score = (float)(P.rank_mode ? bits - log2(m / 250.0) - P.tlen_w * log2(h.tlen / 250.0) : bits);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            919,
+            919
+          ],
+          "snippet": "if (v.size() > (size_t)P.max_hits) v.resize(P.max_hits);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            922,
+            922
+          ],
+          "snippet": "if (62500.0 * ndb * pow(2.0, -(double)h.score) <= P.evalue_max) v[w++] = h;"
+        }
+      ]
+    },
+    {
+      "id": "propagate",
+      "title": "Propagate shared-target hits",
+      "detail": "Use up to 64 related queries; add 10 ln(1+votes) to scores and insert missing hits with ≥2 votes.",
+      "methods": [],
+      "condition": "If at least two queries",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            477,
+            477
+          ],
+          "snippet": "int qq_maxrel = 64, linkmode = 0, qq_iters = 2, qq_floor = 1;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1010,
+            1010
+          ],
+          "snippet": "} else if (P.qq_beta > 0 && nq >= 2) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1011,
+            1011
+          ],
+          "snippet": "for (int iter = 0; iter < P.qq_iters; iter++) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1015,
+            1015
+          ],
+          "snippet": "double shift = P.qq_shift * max(0.0, log2(max(ndb, 1.0) / 15000.0));"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1016,
+            1016
+          ],
+          "snippet": "double T = P.trans_T + shift, base = P.trans_base + shift;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1020,
+            1020
+          ],
+          "snippet": "for (size_t j = 0; j < qhits[i].size() && strong[i].size() < 200; j++)"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1021,
+            1021
+          ],
+          "snippet": "if (qhits[i][j].score >= T && tq[i][j] != (int32_t)i) strong[i].push_back(qhits[i][j].tid);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1047,
+            1047
+          ],
+          "snippet": "double need = max((double)P.qq_m, P.qq_frac * min(strong[i].size(), strong[q2].size()));"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1048,
+            1048
+          ],
+          "snippet": "if (cnt[q2] >= need) rel.push_back({cnt[q2], q2});"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1053,
+            1053
+          ],
+          "snippet": "rel.resize(P.qq_maxrel);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1075,
+            1075
+          ],
+          "snippet": "if (vote >= P.trans_minsh && P.trans_base > -1000 && P.qq_floor) s0 = max(s0, (float)base);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1076,
+            1076
+          ],
+          "snippet": "h.score = s0 + (float)(P.qq_beta * log1p((double)vote));"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1077,
+            1077
+          ],
+          "snippet": "} else if (vote >= P.trans_minsh && P.trans_base > -1000 && strcmp(dids.get(reach[a]), qn) != 0) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1078,
+            1078
+          ],
+          "snippet": "added[i].push_back(Hit{(uint32_t)i, reach[a], (float)(base + P.qq_beta * log1p((double)vote)), 0, 0});"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1089,
+            1089
+          ],
+          "snippet": "v.insert(v.end(), added[i].begin(), added[i].end());"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1094,
+            1094
+          ],
+          "snippet": "if (v.size() > (size_t)P.max_hits) v.resize(P.max_hits);"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Merge IDs and write hits",
+      "detail": "Merge equal query IDs; sort scores; emit ≤4,000 distinct targets per query with E=62,500 × N × 2^(-score).",
+      "methods": [],
+      "condition": null,
+      "drops": "duplicate pairs and excess hits",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1106,
+            1106
+          ],
+          "snippet": "for (size_t i = i0; i < (has_dup_q ? nq : i0 + 1); i++) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1107,
+            1107
+          ],
+          "snippet": "if (i != i0 && (qdone[i] || strcmp(qids.get(i), qn) != 0)) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1109,
+            1109
+          ],
+          "snippet": "merged.insert(merged.end(), qhits[i].begin(), qhits[i].end());"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1111,
+            1111
+          ],
+          "snippet": "sort(merged.begin(), merged.end(), [](const Hit& a, const Hit& b) {"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1112,
+            1112
+          ],
+          "snippet": "if (a.score != b.score) return a.score > b.score;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1118,
+            1118
+          ],
+          "snippet": "if (nout >= P.max_hits) break;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1119,
+            1119
+          ],
+          "snippet": "if (!tseen.emplace(dids.get(h.tid), 1).second) continue;"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1122,
+            1122
+          ],
+          "snippet": "double ev = 62500.0 * ndb * pow(2.0, -(double)h.score);"
+        },
+        {
+          "file": "src/main.cpp",
+          "lines": [
+            1123,
+            1123
+          ],
+          "snippet": "fprintf(fo, \"%s\\t%s\\t%.3g\\t%.2f\\n\", qn, dids.get(h.tid), ev, h.score);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "encode"
+    ],
+    [
+      "scope"
+    ],
+    [
+      "reduce",
+      "mask"
+    ],
+    [
+      "stream"
+    ],
+    [
+      "seed"
+    ],
+    [
+      "diagonal"
+    ],
+    [
+      "extend"
+    ],
+    [
+      "align"
+    ],
+    [
+      "adapt"
+    ],
+    [
+      "rank"
+    ],
+    [
+      "propagate"
+    ],
+    [
+      "write"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 3,
+      "last_row": 8,
+      "label": "For each database chunk"
+    },
+    {
+      "first_row": 10,
+      "last_row": 10,
+      "label": "Two propagation rounds"
+    }
+  ],
+  "bypass": []
+}
